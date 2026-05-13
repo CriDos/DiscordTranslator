@@ -59,21 +59,21 @@
 
       const targetLang = this.options.getTargetLang?.(settings) || settings.yourLanguage;
       const signature = createTranslationSignature(originalText, targetLang);
-      if (!this.state.canRequest(node, signature, this.retryDelayMs)) {
+      const cacheSignature = this.createCacheSignature(originalText, requestText, targetLang);
+      if (!this.state.canRequest(node, signature, this.retryDelayMs) ||
+        !this.state.canStartSignature(cacheSignature, this.retryDelayMs)) {
         return;
       }
 
-      this.state.markPending(node, signature);
+      const pendingToken = this.state.markPending(node, signature);
       const generation = this.state.getGeneration();
       this.options.onPending?.(target);
 
       try {
-        const result = await this.client.translate(requestText, targetLang, {
-          from: "auto"
-        });
+        const result = await this.getTranslationPayload(requestText, targetLang, cacheSignature);
 
         if (!this.isCurrentRequest(target, originalText, targetLang, signature, generation)) {
-          this.options.onStale?.(target, node, signature, this.state);
+          this.options.onStale?.(target, node, pendingToken, this.state);
           return;
         }
 
@@ -91,8 +91,8 @@
         this.state.clearFailed(node);
         this.state.markRendered(node, signature);
       } catch (error) {
-        this.state.markFailed(node, signature);
-        if (this.state.isPending(node, signature)) {
+        this.state.markFailed(node, pendingToken);
+        if (this.state.isPending(node, pendingToken)) {
           this.options.clearTranslation(target);
         }
         if (!isExtensionContextUnavailableError(error)) {
@@ -102,8 +102,62 @@
           });
         }
       } finally {
-        this.state.clearPending(node, signature);
+        this.state.clearPending(node, pendingToken);
       }
+    }
+
+    async getTranslationPayload(requestText, targetLang, cacheSignature) {
+      const cached = this.state.getCachedSignature(cacheSignature);
+      if (cached) {
+        return { ...cached, cached: true };
+      }
+
+      const pending = this.state.getPendingSignature(cacheSignature);
+      if (pending) {
+        return pending;
+      }
+
+      const cacheGeneration = this.state.getGeneration();
+      const promise = this.createTranslationPayload(requestText, targetLang)
+        .then((payload) => {
+          if (this.state.getGeneration() === cacheGeneration) {
+            this.state.setCachedSignature(cacheSignature, payload);
+            this.state.clearSignatureFailed(cacheSignature);
+          }
+          return payload;
+        })
+        .catch((error) => {
+          if (this.state.getGeneration() === cacheGeneration) {
+            this.state.markSignatureFailed(cacheSignature);
+          }
+          throw error;
+        })
+        .finally(() => {
+          this.state.clearPendingSignature(cacheSignature, promise);
+        });
+      this.state.setPendingSignature(cacheSignature, promise);
+      return promise;
+    }
+
+    async createTranslationPayload(requestText, targetLang) {
+      const result = await this.client.translate(requestText, targetLang, {
+        from: "auto",
+        cacheScope: this.options.cacheScope || "ui"
+      });
+
+      return {
+        skipped: Boolean(result.skipped),
+        text: normalizeText(result.text || ""),
+        lang: result.lang || "",
+        reason: result.reason || ""
+      };
+    }
+
+    createCacheSignature(originalText, requestText, targetLang) {
+      return this.options.createCacheSignature?.(originalText, requestText, targetLang) ||
+        createTranslationSignature(requestText, targetLang, {
+          from: "auto"
+        });
     }
 
     isUsableTarget(target) {

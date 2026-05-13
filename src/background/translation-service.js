@@ -20,12 +20,17 @@
   const GOOGLE_TRANSLATE_API_KEY = "AIzaSyATBXajvzQLTDHEQbcpq0Ihe0vWDHmO520";
 
   // Request sizing and cache.
-  const MAX_CACHE_ENTRIES = 200;
+  const CACHE_SCOPE_LIMITS = Object.freeze({
+    messages: 1000,
+    ui: 1000,
+    composer: 250
+  });
+  const DEFAULT_CACHE_SCOPE = "messages";
   const MAX_TEXT_LENGTH = 8000;
 
   // Request timing and retries.
   const REQUEST_TIMEOUT_MS = 10000;
-  const QUEUE_TIMEOUT_MS = 15000;
+  const QUEUE_TIMEOUT_MS = 45000;
   const RETRY_DELAYS_MS = [350, 900];
   const RATE_LIMIT_RETRY_DELAY_MS = 12000;
   const MIN_RATE_LIMIT_RETRY_DELAY_MS = 10000;
@@ -66,11 +71,25 @@
     }
   }
 
+  function createScopedCaches(legacyCache = null) {
+    return {
+      messages: legacyCache || new LruCache(CACHE_SCOPE_LIMITS.messages),
+      ui: new LruCache(CACHE_SCOPE_LIMITS.ui),
+      composer: new LruCache(CACHE_SCOPE_LIMITS.composer)
+    };
+  }
+
+  function sanitizeCacheScope(value) {
+    const scope = String(value || DEFAULT_CACHE_SCOPE).trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(CACHE_SCOPE_LIMITS, scope) ? scope : DEFAULT_CACHE_SCOPE;
+  }
+
   class TranslationService {
-    constructor({ fetchImpl = null, cache = new LruCache(MAX_CACHE_ENTRIES) } = {}) {
+    constructor({ fetchImpl = null, cache = null, caches = null } = {}) {
       this.fetch = fetchImpl || global.fetch.bind(global);
       this.fetchMode = fetchImpl ? "custom" : "bound-global";
-      this.cache = cache;
+      this.caches = caches || createScopedCaches(cache);
+      this.cache = this.caches.messages;
       this.pending = new Map();
       this.activeGoogleRequests = 0;
       this.googleQueue = [];
@@ -83,6 +102,8 @@
       const text = normalizeText(message.text || "");
       const to = normalizeLang(message.to || message.targetLang || "en");
       const from = normalizeLang(message.from || message.sourceLang || "auto");
+      const cacheScope = sanitizeCacheScope(message.cacheScope);
+      const cache = this.getCache(cacheScope);
 
       if (!text) {
         logger.debug("empty text skipped");
@@ -110,24 +131,25 @@
         to,
         text
       });
-      const cached = this.cache.get(cacheKey);
+      const cached = cache.get(cacheKey);
       if (cached) {
-        logger.info("cache hit", { to, length: text.length });
+        logger.info("cache hit", { to, cacheScope, length: text.length });
         return { ok: true, ...cached, cached: true };
       }
 
       const pending = this.pending.get(cacheKey);
       if (pending) {
-        logger.info("pending request joined", { to, length: text.length });
-        return pending;
+        logger.info("pending request joined", { to, cacheScope, length: text.length });
+        return pending.then((response) => this.cacheJoinedResult(cache, cacheKey, response));
       }
 
       logger.info("translation started", {
         from,
         to,
+        cacheScope,
         length: text.length
       });
-      const request = this.translateUncached({ text, from, to, cacheKey })
+      const request = this.translateUncached({ text, from, to, cache, cacheKey })
         .finally(() => {
           this.pending.delete(cacheKey);
         });
@@ -135,7 +157,7 @@
       return request;
     }
 
-    async translateUncached({ text, from, to, cacheKey }) {
+    async translateUncached({ text, from, to, cache, cacheKey }) {
       const detected = await this.detectLanguage(text);
       if (canSkip(text, to, detected)) {
         const detectedTarget = isSameLanguage(detected.language, to);
@@ -151,7 +173,7 @@
           skipped: true,
           reason: detectedTarget ? "same-language" : "already-target"
         };
-        return this.cacheResult(cacheKey, result);
+        return this.cacheResult(cache, cacheKey, result);
       }
 
       if (from !== "auto" && detected.confident && !isSameLanguage(detected.language, from)) {
@@ -167,7 +189,7 @@
           skipped: true,
           reason: "unexpected-source-language"
         };
-        return this.cacheResult(cacheKey, result);
+        return this.cacheResult(cache, cacheKey, result);
       }
 
       const sourceLang = from === "auto" || !detected.confident ? "auto" : from;
@@ -195,10 +217,10 @@
           skipped: true,
           reason: "unchanged"
         };
-        return this.cacheResult(cacheKey, skipped);
+        return this.cacheResult(cache, cacheKey, skipped);
       }
 
-      this.cache.set(cacheKey, result);
+      cache.set(cacheKey, result);
       logger.info("translation finished", {
         detected: result.lang,
         to,
@@ -208,9 +230,27 @@
       return { ok: true, ...result };
     }
 
-    cacheResult(cacheKey, result) {
-      this.cache.set(cacheKey, result);
+    cacheResult(cache, cacheKey, result) {
+      cache.set(cacheKey, result);
       return { ok: true, ...result };
+    }
+
+    cacheJoinedResult(cache, cacheKey, response) {
+      if (!response?.ok) {
+        return response;
+      }
+
+      const { ok, cached, ...result } = response;
+      cache.set(cacheKey, result);
+      return response;
+    }
+
+    getCache(cacheScope) {
+      if (!this.caches[cacheScope]) {
+        this.caches[cacheScope] = new LruCache(CACHE_SCOPE_LIMITS[cacheScope] || CACHE_SCOPE_LIMITS.messages);
+      }
+
+      return this.caches[cacheScope];
     }
 
     detectLanguage(text) {
@@ -317,6 +357,14 @@
     }
 
     async fetchGoogleTranslate(text, to, from = "auto") {
+      const result = await this.fetchGoogleTranslateHtml(text, to, from);
+      return {
+        text: decodeHtmlEntity(result.text),
+        lang: result.lang
+      };
+    }
+
+    async fetchGoogleTranslateHtml(text, to, from = "auto") {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -340,10 +388,10 @@
         const payload = await response.json();
         if (!Array.isArray(payload) || typeof payload?.[0]?.[0] !== "string") {
           logger.error("google response shape invalid", { to });
-          throw new Error("Unexpected Google Translate response");
+          throw createResponseShapeError();
         }
 
-        const translatedText = decodeHtmlEntity(String(payload?.[0]?.[0] || ""));
+        const translatedText = String(payload?.[0]?.[0] || "");
         const detectedLang = String(payload?.[1]?.[0] || "auto");
 
         return {
@@ -391,6 +439,12 @@
         retryAfterMs: error.retryAfterMs || 0
       });
     }
+  }
+
+  function createResponseShapeError() {
+    const error = new Error("Unexpected Google Translate response");
+    error.name = "GoogleResponseShapeError";
+    return error;
   }
 
   function createHttpError(status, retryAfterMs = 0) {

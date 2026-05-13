@@ -21,9 +21,11 @@
         throw this.createUnavailableError();
       }
 
+      const cacheScope = options.cacheScope || "messages";
       logger.info("runtime translate sent", {
         to,
         from: options.from || "auto",
+        cacheScope,
         length: String(text || "").length
       });
       let response;
@@ -32,7 +34,8 @@
           name: "Translate",
           text,
           to,
-          from: options.from || "auto"
+          from: options.from || "auto",
+          cacheScope
         });
       } catch (error) {
         if (isFatalRuntimeUnavailableError(error)) {
@@ -55,6 +58,7 @@
         lang: response.lang,
         skipped: Boolean(response.skipped),
         cached: Boolean(response.cached),
+        cacheScope,
         translatedLength: String(response.text || "").length
       });
       return response;

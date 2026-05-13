@@ -11,9 +11,15 @@ $version = $manifest.version
 if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
   throw "Manifest version is not Chrome Web Store compatible: $version"
 }
-$packageDir = Join-Path $root $OutputDir
+$packageDir = if ([System.IO.Path]::IsPathRooted($OutputDir)) {
+  [System.IO.Path]::GetFullPath($OutputDir)
+} else {
+  Join-Path $root $OutputDir
+}
 $zipPath = Join-Path $packageDir "discord-translator-$version.zip"
 $stableTimestamp = [DateTime]::SpecifyKind([DateTime]"1980-01-01T00:00:00", [DateTimeKind]::Utc)
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Get-ProjectRelativePath {
   param(
@@ -27,7 +33,8 @@ function Get-ProjectRelativePath {
     throw "Path is outside project root: $FullPath"
   }
 
-  return $path.Substring($base.Length).TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+  $relative = $path.Substring($base.Length).TrimStart([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+  return $relative.Replace([System.IO.Path]::DirectorySeparatorChar, "/").Replace([System.IO.Path]::AltDirectorySeparatorChar, "/")
 }
 
 function Get-AllowedProjectFiles {
@@ -46,9 +53,8 @@ if (-not (Test-Path -LiteralPath $packageDir)) {
   New-Item -ItemType Directory -Path $packageDir | Out-Null
 }
 
-if (Test-Path -LiteralPath $zipPath) {
-  Remove-Item -LiteralPath $zipPath
-}
+Get-ChildItem -LiteralPath $packageDir -Filter "discord-translator-*.zip" -File |
+  Remove-Item -Force
 
 $files = @(
   "manifest.json",
@@ -64,25 +70,28 @@ $files += Get-AllowedProjectFiles -Directory (Join-Path $root "icons")
 $files += Get-AllowedProjectFiles -Directory (Join-Path $root "_locales")
 $files = $files | Sort-Object -Unique
 
-$staging = Join-Path $packageDir "package"
-if (Test-Path -LiteralPath $staging) {
-  Remove-Item -LiteralPath $staging -Recurse
-}
-New-Item -ItemType Directory -Path $staging | Out-Null
+$archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+  foreach ($file in $files) {
+    $source = Join-Path $root $file
+    $entryName = $file.Replace("\", "/")
+    $entry = $archive.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)
+    $entry.LastWriteTime = [DateTimeOffset]::new($stableTimestamp)
 
-foreach ($file in $files) {
-  $source = Join-Path $root $file
-  $target = Join-Path $staging $file
-  $targetDir = Split-Path -Parent $target
-  if (-not (Test-Path -LiteralPath $targetDir)) {
-    New-Item -ItemType Directory -Path $targetDir | Out-Null
+    $sourceStream = [System.IO.File]::OpenRead($source)
+    try {
+      $entryStream = $entry.Open()
+      try {
+        $sourceStream.CopyTo($entryStream)
+      } finally {
+        $entryStream.Dispose()
+      }
+    } finally {
+      $sourceStream.Dispose()
+    }
   }
-  Copy-Item -LiteralPath $source -Destination $target
-  (Get-Item -LiteralPath $target).LastWriteTimeUtc = $stableTimestamp
+} finally {
+  $archive.Dispose()
 }
-
-$packageItems = Get-ChildItem -LiteralPath $staging
-Compress-Archive -LiteralPath $packageItems.FullName -DestinationPath $zipPath
-Remove-Item -LiteralPath $staging -Recurse
 
 Write-Host "Created $zipPath"

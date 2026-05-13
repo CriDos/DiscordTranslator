@@ -32,9 +32,10 @@
 
   async function translateInlineItems(items, targetLang, client, logger) {
     if (!items?.length) {
-      return;
+      return { failed: 0 };
     }
 
+    let failed = 0;
     await Promise.all(items.map(async (item) => {
       if (!shouldTranslateText(item.text)) {
         return;
@@ -49,6 +50,7 @@
           item.translatedText = translated;
         }
       } catch (error) {
+        failed += 1;
         if (error?.name !== "ExtensionContextUnavailableError") {
           logger.warn("inline mention translation failed", {
             length: item.text.length,
@@ -57,6 +59,8 @@
         }
       }
     }));
+
+    return { failed };
   }
 
   function createTranslatedFragment(originalNode, translated, preservedItems = null) {
@@ -235,7 +239,7 @@
   function findLastTextLeaf(root) {
     const leaves = [...root.querySelectorAll?.("*") || []]
       .filter((node) => !node.children.length && normalizeInlineText(node.textContent || ""));
-    return leaves.at(-1) || null;
+    return leaves[leaves.length - 1] || null;
   }
 
   function replaceFirst(value, search, replacement) {

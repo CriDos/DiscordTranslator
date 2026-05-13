@@ -62,17 +62,17 @@
       }
 
       const signature = createTranslationSignature(originalText, settings.yourLanguage);
-      if (!this.state.canRequest(node, signature, FAILED_RETRY_DELAY_MS)) {
+      const cacheSignature = this.createCacheSignature(originalText, settings.yourLanguage);
+      if (!this.state.canRequest(node, signature, FAILED_RETRY_DELAY_MS) ||
+        !this.state.canStartSignature(cacheSignature, FAILED_RETRY_DELAY_MS)) {
         return;
       }
 
-      this.state.markPending(node, signature);
+      const pendingToken = this.state.markPending(node, signature);
       const generation = this.state.getGeneration();
 
       try {
-        const result = await this.client.translate(originalText, settings.yourLanguage, {
-          from: "auto"
-        });
+        const result = await this.getTranslationPayload(originalText, settings.yourLanguage, cacheSignature);
 
         if (!this.isCurrentRequest(target, originalText, settings.yourLanguage, signature, generation)) {
           return;
@@ -89,8 +89,8 @@
         this.state.clearFailed(node);
         this.state.markRendered(node, signature);
       } catch (error) {
-        this.state.markFailed(node, signature);
-        if (this.state.isPending(node, signature)) {
+        this.state.markFailed(node, pendingToken);
+        if (this.state.isPending(node, pendingToken)) {
           this.clearTranslation(target);
         }
         if (error?.name !== "ExtensionContextUnavailableError") {
@@ -100,8 +100,61 @@
           });
         }
       } finally {
-        this.state.clearPending(node, signature);
+        this.state.clearPending(node, pendingToken);
       }
+    }
+
+    async getTranslationPayload(originalText, targetLang, cacheSignature) {
+      const cached = this.state.getCachedSignature(cacheSignature);
+      if (cached) {
+        return { ...cached, cached: true };
+      }
+
+      const pending = this.state.getPendingSignature(cacheSignature);
+      if (pending) {
+        return pending;
+      }
+
+      const cacheGeneration = this.state.getGeneration();
+      const promise = this.createTranslationPayload(originalText, targetLang)
+        .then((payload) => {
+          if (this.state.getGeneration() === cacheGeneration) {
+            this.state.setCachedSignature(cacheSignature, payload);
+            this.state.clearSignatureFailed(cacheSignature);
+          }
+          return payload;
+        })
+        .catch((error) => {
+          if (this.state.getGeneration() === cacheGeneration) {
+            this.state.markSignatureFailed(cacheSignature);
+          }
+          throw error;
+        })
+        .finally(() => {
+          this.state.clearPendingSignature(cacheSignature, promise);
+        });
+      this.state.setPendingSignature(cacheSignature, promise);
+      return promise;
+    }
+
+    async createTranslationPayload(originalText, targetLang) {
+      const result = await this.client.translate(originalText, targetLang, {
+        from: "auto",
+        cacheScope: "ui"
+      });
+
+      return {
+        skipped: Boolean(result.skipped),
+        text: normalizeText(result.text || ""),
+        lang: result.lang || "",
+        reason: result.reason || ""
+      };
+    }
+
+    createCacheSignature(originalText, targetLang) {
+      return createTranslationSignature(originalText, targetLang, {
+        kind: "header"
+      });
     }
 
     isUsableTarget(target) {

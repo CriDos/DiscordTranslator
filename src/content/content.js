@@ -18,7 +18,7 @@
   const logger = Logger.createLogger("content");
 
   // Mutation batching.
-  const MUTATION_FLUSH_DELAY_MS = 120;
+  const MUTATION_FLUSH_DELAY_MS = 50;
   const MUTATION_SETTLE_SCAN_DELAY_MS = 900;
   const MUTATION_SETTLE_SCAN_MIN_INTERVAL_MS = 5000;
   const MUTATION_ROOT_LIMIT = 80;
@@ -445,6 +445,7 @@
       if (this.focusHandler) {
         window.removeEventListener("focus", this.focusHandler);
       }
+      this.incoming.stop?.();
       this.composer.stop();
       logger.warn("content app stopped");
     }

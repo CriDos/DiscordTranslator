@@ -108,12 +108,13 @@
         return;
       }
 
-      this.placeholderState.markPending(composer, signature);
+      const pendingToken = this.placeholderState.markPending(composer, signature);
       const generation = this.placeholderState.getGeneration();
 
       try {
         const result = await this.client.translate(placeholder.title, settings.yourLanguage, {
-          from: "auto"
+          from: "auto",
+          cacheScope: "ui"
         });
         if (generation !== this.placeholderState.getGeneration() ||
           !composer.isConnected ||
@@ -133,12 +134,12 @@
         this.placeholderState.clearFailed(composer);
         this.placeholderState.markRendered(composer, signature);
       } catch (error) {
-        this.placeholderState.markFailed(composer, signature);
+        this.placeholderState.markFailed(composer, pendingToken);
         if (error?.name !== "ExtensionContextUnavailableError") {
           logger.warn("composer placeholder translation failed", { error });
         }
       } finally {
-        this.placeholderState.clearPending(composer, signature);
+        this.placeholderState.clearPending(composer, pendingToken);
       }
     }
 
@@ -185,7 +186,9 @@
           to: settings.contactLanguage,
           length: original.length
         });
-        const result = await this.client.translate(original, settings.contactLanguage);
+        const result = await this.client.translate(original, settings.contactLanguage, {
+          cacheScope: "composer"
+        });
         const translated = normalizeText(result.text || "");
         if (!translated || translated === original) {
           return;

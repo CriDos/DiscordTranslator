@@ -82,6 +82,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     senderOrigin: getSenderOrigin(sender),
     to: message.to || message.targetLang || "",
     from: message.from || "auto",
+    cacheScope: message.cacheScope || "",
     length: String(message.text || "").length
   });
 
@@ -93,6 +94,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         lang: response.lang,
         skipped: Boolean(response.skipped),
         cached: Boolean(response.cached),
+        cacheScope: message.cacheScope || "",
         translatedLength: String(response.text || "").length
       });
       sendResponse(response);
