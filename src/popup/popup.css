@@ -1,0 +1,260 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 360px;
+  margin: 0;
+  background: #1e1f22;
+  color: #f2f3f5;
+  font: 13px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.popup {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  max-height: 600px;
+  overflow: auto;
+}
+
+.header,
+.brand,
+.power-toggle,
+.toggle-row {
+  display: flex;
+  align-items: center;
+}
+
+.header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  min-width: 0;
+  gap: 8px;
+}
+
+.brand img {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+}
+
+.brand h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-version {
+  flex: 0 0 auto;
+  color: #949ba4;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.language-grid,
+.settings-grid,
+.settings-line,
+.quick-grid,
+.button-row {
+  display: grid;
+  gap: 8px;
+}
+
+.language-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.settings-grid,
+.button-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-line {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+}
+
+.quick-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.field span {
+  color: #b5bac1;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+select,
+button {
+  width: 100%;
+  border: 1px solid #3f4147;
+  border-radius: 6px;
+  background: #2b2d31;
+  color: #f2f3f5;
+  font: inherit;
+}
+
+select {
+  height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.power-toggle,
+.toggle-row {
+  position: relative;
+  justify-content: space-between;
+  min-width: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.power-toggle {
+  flex: 0 0 auto;
+  gap: 8px;
+  color: #dbdee1;
+  font-weight: 700;
+}
+
+.toggle-row {
+  min-height: 32px;
+  gap: 8px;
+  padding: 0 9px;
+  border: 1px solid #2f3137;
+  border-radius: 6px;
+  background: #25272c;
+  color: #dbdee1;
+}
+
+.toggle-row--compact {
+  align-self: end;
+}
+
+.toggle-row span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.power-toggle input,
+.toggle-row input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toggle-control {
+  position: relative;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 20px;
+  border: 1px solid #4b4e57;
+  border-radius: 999px;
+  background: #111214;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.toggle-control::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f2f3f5;
+  content: "";
+  transition: transform 120ms ease;
+}
+
+.power-toggle input:checked + .toggle-control,
+.toggle-row input:checked + .toggle-control {
+  border-color: #5865f2;
+  background: #5865f2;
+}
+
+.power-toggle input:checked + .toggle-control::after,
+.toggle-row input:checked + .toggle-control::after {
+  transform: translateX(14px);
+}
+
+button {
+  height: 34px;
+  cursor: pointer;
+  background: #5865f2;
+  border-color: #5865f2;
+  font-weight: 700;
+}
+
+button:hover {
+  background: #4752c4;
+}
+
+select:disabled,
+button:disabled,
+.power-toggle:has(input:disabled),
+.toggle-row:has(input:disabled) {
+  cursor: default;
+  opacity: 0.62;
+}
+
+button:disabled:hover {
+  background: #5865f2;
+}
+
+button.secondary {
+  border-color: #3f4147;
+  background: #2b2d31;
+}
+
+button.secondary:hover {
+  background: #35373d;
+}
+
+button.secondary:disabled:hover {
+  background: #2b2d31;
+}
+
+select:focus-visible,
+button:focus-visible,
+input:focus-visible + .toggle-control {
+  outline: 2px solid #99a2ff;
+  outline-offset: 2px;
+}
+
+.status {
+  min-height: 16px;
+  margin: -2px 0 0;
+  color: #23a55a;
+  font-size: 12px;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status.is-error {
+  color: #fa777c;
+}
+
+@media (max-width: 340px) {
+  .settings-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

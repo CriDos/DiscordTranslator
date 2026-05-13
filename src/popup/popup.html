@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-i18n="extensionName">Discord Translator</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div class="brand">
+          <img src="../../icons/icon32.png" alt="">
+          <h1 data-i18n="extensionName">Discord Translator</h1>
+          <span id="appVersion" class="app-version"></span>
+        </div>
+        <label class="power-toggle">
+          <span data-i18n="enabledLabel">Enabled</span>
+          <input id="enabled" type="checkbox">
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+      </header>
+
+      <section class="language-grid" aria-label="Languages" data-i18n-aria-label="languagesLabel">
+        <label class="field">
+          <span data-i18n="readInLabel">Read in</span>
+          <select id="yourLanguage"></select>
+        </label>
+
+        <label class="field">
+          <span data-i18n="sendToLabel">Send to</span>
+          <select id="contactLanguage"></select>
+        </label>
+      </section>
+
+      <div class="quick-grid">
+        <label class="toggle-row">
+          <span data-i18n="showOriginalLabel">Show original</span>
+          <input id="bilingual" type="checkbox">
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row">
+          <span data-i18n="forumsLabel">Forum</span>
+          <input id="forumTranslate" type="checkbox">
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row">
+          <span data-i18n="channelsLabel">Channels</span>
+          <input id="channelTranslate" type="checkbox">
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row">
+          <span data-i18n="controlsLabel">Components</span>
+          <input id="controlTranslate" type="checkbox">
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <section class="settings-line" aria-label="Message display" data-i18n-aria-label="messageDisplayLabel">
+        <label class="field">
+          <span data-i18n="messageStyleLabel">Message style</span>
+          <select id="messageStyle"></select>
+        </label>
+
+        <label class="toggle-row toggle-row--compact">
+          <span data-i18n="debugLoggingLabel">Debug logs</span>
+          <input id="debugLogging" type="checkbox">
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <div class="button-row">
+        <button id="reset" type="button" class="secondary" data-i18n="resetButton">Reset</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script src="../shared/settings.js"></script>
+    <script src="../shared/logger.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

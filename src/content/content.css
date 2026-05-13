@@ -1,0 +1,153 @@
+.dt-translation {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-normal, #dbdee1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.dt-translation[data-kind="message"] {
+  width: fit-content;
+  margin-top: 5px;
+}
+
+.dt-translation[data-kind="message"]:not([data-style]),
+.dt-translation[data-kind="message"][data-style="framed"] {
+  padding: 5px 7px;
+  border: 1px solid rgba(148, 155, 164, 0.28);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+
+.dt-translation[data-kind="message"][data-style="original"],
+.dt-translation[data-kind="message"][data-style="original-muted"] {
+  width: auto;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.dt-translation[data-kind="message"][data-style="original-muted"] {
+  color: #c8d2ff;
+  color: color-mix(in srgb, var(--text-normal, #dbdee1) 64%, #99a2ff 36%);
+}
+
+.dt-translation[data-kind="message"][data-style="embed"] {
+  width: auto;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.dt-translation[data-kind="message"][data-style="original"][data-bilingual="true"],
+.dt-translation[data-kind="message"][data-style="original-muted"][data-bilingual="true"] {
+  margin-top: 2px;
+}
+
+.dt-translation[data-kind="message"][data-bilingual="true"]:not([data-style]),
+.dt-translation[data-kind="message"][data-bilingual="true"][data-style="framed"] {
+  max-height: 6.8em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.dt-translation[data-kind="message"][data-keep-original="true"] {
+  margin-top: 6px;
+}
+
+.dt-original-hidden {
+  display: none !important;
+}
+
+.dt-rich-original-hidden {
+  display: none !important;
+}
+
+[class*="repliedMessage"] .dt-translation,
+[class*="messageReference"] .dt-translation,
+[class*="replyLink"] .dt-translation {
+  display: inline-block;
+  min-width: 0;
+  margin: 0 0 0 6px;
+  padding: 0;
+  width: auto;
+  max-width: min(42ch, 100%);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, #b5bac1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.dt-reference-translated {
+  min-width: 0;
+}
+
+.dt-reference-original {
+  display: inline;
+}
+
+.dt-reference-translated > .dt-reference-original {
+  display: none !important;
+}
+
+.dt-reference-translated > .dt-translation[data-kind="reference"] {
+  display: inline !important;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+.dt-preserved-inline {
+  cursor: pointer;
+}
+
+.dt-composer-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 44px;
+  margin: 0;
+  color: #b5bac1;
+  font-size: 12px;
+}
+
+.dt-composer-button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--interactive-normal, #b5bac1);
+  cursor: pointer;
+  font: 800 17px/32px system-ui, sans-serif;
+}
+
+.dt-composer-button:hover {
+  background: var(--background-modifier-hover, rgba(255, 255, 255, 0.08));
+  color: var(--interactive-hover, #dbdee1);
+}
+
+.dt-composer-button:focus-visible {
+  outline: 2px solid #99a2ff;
+  outline-offset: 2px;
+}
+
+.dt-composer-button[disabled] {
+  cursor: wait;
+  opacity: 0.65;
+}

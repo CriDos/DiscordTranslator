@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDescription__",
+  "version": "1.0.0",
+  "default_locale": "en",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "64": "icons/icon64.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "64": "icons/icon64.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/background.js"
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://translate-pa.googleapis.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://discord.com/channels/*",
+        "https://ptb.discord.com/channels/*",
+        "https://canary.discord.com/channels/*"
+      ],
+      "js": [
+        "src/shared/settings.js",
+        "src/shared/logger.js",
+        "src/content/dom.js",
+        "src/content/translation-state.js",
+        "src/content/discord-dom-adapter.js",
+        "src/content/translator-client.js",
+        "src/content/translators/incoming-inline.js",
+        "src/content/translators/incoming-embed.js",
+        "src/content/translators/incoming-rich-text.js",
+        "src/content/translators/text-target-translator.js",
+        "src/content/translators/incoming-translator.js",
+        "src/content/translators/forum-translator.js",
+        "src/content/translators/channel-translator.js",
+        "src/content/translators/header-translator.js",
+        "src/content/translators/tooltip-translator.js",
+        "src/content/translators/control-translator.js",
+        "src/content/translators/composer-translator.js",
+        "src/content/content.js"
+      ],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

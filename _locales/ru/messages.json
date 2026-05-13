@@ -1,0 +1,131 @@
+{
+  "extensionName": {
+    "message": "Discord Translator"
+  },
+  "extensionDescription": {
+    "message": "Переводчик для веб-версии Discord: перевод входящих сообщений и черновиков перед отправкой."
+  },
+  "enabledLabel": {
+    "message": "Включено"
+  },
+  "languagesLabel": {
+    "message": "Языки"
+  },
+  "readInLabel": {
+    "message": "Читать на"
+  },
+  "sendToLabel": {
+    "message": "Писать на"
+  },
+  "showOriginalLabel": {
+    "message": "Оригинал"
+  },
+  "messageDisplayLabel": {
+    "message": "Отображение сообщений"
+  },
+  "messageStyleLabel": {
+    "message": "Вид перевода"
+  },
+  "messageStyleFramed": {
+    "message": "В рамке"
+  },
+  "messageStyleOriginal": {
+    "message": "Оригинал"
+  },
+  "messageStyleOriginalMuted": {
+    "message": "Холодный"
+  },
+  "forumsLabel": {
+    "message": "Форум"
+  },
+  "channelsLabel": {
+    "message": "Каналы"
+  },
+  "controlsLabel": {
+    "message": "Компоненты"
+  },
+  "debugLoggingLabel": {
+    "message": "Логи"
+  },
+  "resetButton": {
+    "message": "Сбросить"
+  },
+  "savedStatus": {
+    "message": "Сохранено"
+  },
+  "resetStatus": {
+    "message": "Сброшено"
+  },
+  "translateButtonTitle": {
+    "message": "Перевести"
+  },
+  "translationFailedStatus": {
+    "message": "Не удалось перевести"
+  },
+  "discordOnlyError": {
+    "message": "Перевод доступен только на страницах Discord"
+  },
+  "languageAuto": {
+    "message": "Авто"
+  },
+  "languageEnglish": {
+    "message": "Английский"
+  },
+  "languageRussian": {
+    "message": "Русский"
+  },
+  "languageUkrainian": {
+    "message": "Украинский"
+  },
+  "languageGerman": {
+    "message": "Немецкий"
+  },
+  "languageFrench": {
+    "message": "Французский"
+  },
+  "languageSpanish": {
+    "message": "Испанский"
+  },
+  "languageItalian": {
+    "message": "Итальянский"
+  },
+  "languagePortuguese": {
+    "message": "Португальский"
+  },
+  "languagePolish": {
+    "message": "Польский"
+  },
+  "languageTurkish": {
+    "message": "Турецкий"
+  },
+  "languageDutch": {
+    "message": "Нидерландский"
+  },
+  "languageSwedish": {
+    "message": "Шведский"
+  },
+  "languageFinnish": {
+    "message": "Финский"
+  },
+  "languageCzech": {
+    "message": "Чешский"
+  },
+  "languageJapanese": {
+    "message": "Японский"
+  },
+  "languageKorean": {
+    "message": "Корейский"
+  },
+  "languageChineseSimplified": {
+    "message": "Китайский упрощенный"
+  },
+  "languageChineseTraditional": {
+    "message": "Китайский традиционный"
+  },
+  "languageArabic": {
+    "message": "Арабский"
+  },
+  "languageHindi": {
+    "message": "Хинди"
+  }
+}
