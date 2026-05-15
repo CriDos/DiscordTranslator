@@ -1,8 +1,8 @@
 (function initTranslationService(global) {
   const {
     Logger,
+    getSupportedLanguageValue,
     isSameLanguage,
-    isSupportedLanguage,
     normalizeLang,
     normalizeText,
     TranslationTextUtils
@@ -100,8 +100,11 @@
 
     async translate(message) {
       const text = normalizeText(message.text || "");
-      const to = normalizeLang(message.to || message.targetLang || "en");
-      const from = normalizeLang(message.from || message.sourceLang || "auto");
+      const requestedTo = message.to || message.targetLang || "en";
+      const requestedFrom = message.from || message.sourceLang || "auto";
+      const normalizedTo = normalizeLang(requestedTo);
+      const to = getSupportedLanguageValue(requestedTo, false);
+      const from = getSupportedLanguageValue(requestedFrom, true);
       const cacheScope = sanitizeCacheScope(message.cacheScope);
       const cache = this.getCache(cacheScope);
 
@@ -110,15 +113,15 @@
         return { ok: true, text: "", lang: "auto", skipped: true };
       }
 
-      if (to === "auto") {
+      if (normalizedTo === "auto") {
         throw new Error("Target language cannot be auto");
       }
 
-      if (!isSupportedLanguage(to, false)) {
+      if (!to) {
         throw new Error("Unsupported target language");
       }
 
-      if (!isSupportedLanguage(from, true)) {
+      if (!from) {
         throw new Error("Unsupported source language");
       }
 

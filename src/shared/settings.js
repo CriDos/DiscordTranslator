@@ -14,54 +14,25 @@
   const SETTING_KEYS = Object.freeze(Object.keys(DEFAULT_SETTINGS));
   const TRANSLATION_RETRY_DELAY_MS = 15000;
 
-  // Languages and localized labels.
-  const LANGUAGES = Object.freeze([
-    ["auto", "Auto"],
-    ["en", "English"],
-    ["ru", "Russian"],
-    ["uk", "Ukrainian"],
-    ["de", "German"],
-    ["fr", "French"],
-    ["es", "Spanish"],
-    ["it", "Italian"],
-    ["pt", "Portuguese"],
-    ["pl", "Polish"],
-    ["tr", "Turkish"],
-    ["nl", "Dutch"],
-    ["sv", "Swedish"],
-    ["fi", "Finnish"],
-    ["cs", "Czech"],
-    ["ja", "Japanese"],
-    ["ko", "Korean"],
-    ["zh-CN", "Chinese Simplified"],
-    ["zh-TW", "Chinese Traditional"],
-    ["ar", "Arabic"],
-    ["hi", "Hindi"]
-  ]);
-  const LANGUAGE_VALUES = new Map(LANGUAGES.map(([value]) => [value.toLowerCase(), value]));
-  const LANGUAGE_MESSAGE_KEYS = Object.freeze({
-    auto: "languageAuto",
-    en: "languageEnglish",
-    ru: "languageRussian",
-    uk: "languageUkrainian",
-    de: "languageGerman",
-    fr: "languageFrench",
-    es: "languageSpanish",
-    it: "languageItalian",
-    pt: "languagePortuguese",
-    pl: "languagePolish",
-    tr: "languageTurkish",
-    nl: "languageDutch",
-    sv: "languageSwedish",
-    fi: "languageFinnish",
-    cs: "languageCzech",
-    ja: "languageJapanese",
-    ko: "languageKorean",
-    "zh-CN": "languageChineseSimplified",
-    "zh-TW": "languageChineseTraditional",
-    ar: "languageArabic",
-    hi: "languageHindi"
-  });
+  // Languages and English labels.
+  const FALLBACK_TRANSLATE_LANGUAGES = Object.freeze([["en", "English"]]);
+  const GOOGLE_TRANSLATE_LANGUAGES =
+    Array.isArray(global.DiscordTranslator?.GOOGLE_TRANSLATE_LANGUAGES) &&
+      global.DiscordTranslator.GOOGLE_TRANSLATE_LANGUAGES.length ?
+      global.DiscordTranslator.GOOGLE_TRANSLATE_LANGUAGES :
+      FALLBACK_TRANSLATE_LANGUAGES;
+  const GOOGLE_TRANSLATE_LANGUAGE_ALIASES = global.DiscordTranslator?.GOOGLE_TRANSLATE_LANGUAGE_ALIASES || {};
+  const LANGUAGE_LABEL_COLLATOR = global.Intl?.Collator ?
+    new Intl.Collator("en", { numeric: true, sensitivity: "base" }) :
+    null;
+  const SORTED_TRANSLATE_LANGUAGES = Object.freeze([...GOOGLE_TRANSLATE_LANGUAGES].sort(compareLanguageOptions));
+  const LANGUAGES = SORTED_TRANSLATE_LANGUAGES;
+  const LANGUAGE_VALUES = new Map(GOOGLE_TRANSLATE_LANGUAGES.map(([value]) => [normalizeLang(value), value]));
+  const LANGUAGE_ALIAS_VALUES = new Map(
+    Object.entries(GOOGLE_TRANSLATE_LANGUAGE_ALIASES)
+      .map(([alias, value]) => [normalizeLang(alias), LANGUAGE_VALUES.get(normalizeLang(value)) || ""])
+      .filter(([, value]) => Boolean(value))
+  );
 
   // Message display styles.
   const MESSAGE_STYLES = Object.freeze([
@@ -89,7 +60,7 @@
     }
 
     async ensureDefaults() {
-      const defaults = this.getDefaultsWithLocale();
+      const defaults = this.getDefaults();
       const current = await this.storage.get(Object.keys(defaults));
       const missing = {};
 
@@ -119,25 +90,25 @@
     }
 
     async load(overrides = {}) {
-      const defaults = { ...this.getDefaultsWithLocale(), ...overrides };
+      const defaults = { ...this.getDefaults(), ...overrides };
       const stored = await this.storage.get(defaults);
       return sanitizeSettings({ ...defaults, ...stored }, defaults);
     }
 
     async save(next) {
       const current = await this.load();
-      await this.storage.set(pickSettings(sanitizeSettings({ ...current, ...next }, this.getDefaultsWithLocale())));
+      await this.storage.set(pickSettings(sanitizeSettings({ ...current, ...next }, this.getDefaults())));
     }
 
     async reset() {
-      await this.storage.set(this.getDefaultsWithLocale());
+      await this.storage.set(this.getDefaults());
     }
 
-    getDefaultsWithLocale() {
-      const language = getSupportedLocaleLanguage(global.chrome?.i18n?.getUILanguage?.());
+    getDefaults() {
       return {
         ...DEFAULT_SETTINGS,
-        yourLanguage: language || DEFAULT_SETTINGS.yourLanguage
+        yourLanguage: getSupportedLocaleLanguage(global.chrome?.i18n?.getUILanguage?.()) ||
+          DEFAULT_SETTINGS.yourLanguage
       };
     }
   }
@@ -145,14 +116,11 @@
   function fillLanguageSelect(select, includeAuto) {
     select.replaceChildren();
 
-    for (const [value, label] of LANGUAGES) {
-      if (value === "auto" && !includeAuto) {
-        continue;
-      }
-
+    const options = includeAuto ? [["auto", "Auto"], ...LANGUAGES] : LANGUAGES;
+    for (const [value, label] of options) {
       const option = document.createElement("option");
       option.value = value;
-      option.textContent = i18nMessage(LANGUAGE_MESSAGE_KEYS[value], null, label);
+      option.textContent = languageLabel(value, label);
       select.appendChild(option);
     }
   }
@@ -184,12 +152,27 @@
     }
   }
 
+  function languageLabel(value, fallback) {
+    return fallback || value;
+  }
+
+  function compareLanguageOptions(left, right) {
+    const labelOrder = LANGUAGE_LABEL_COLLATOR ?
+      LANGUAGE_LABEL_COLLATOR.compare(left[1], right[1]) :
+      String(left[1]).localeCompare(String(right[1]));
+    if (labelOrder !== 0) {
+      return labelOrder;
+    }
+
+    return String(left[0]).localeCompare(String(right[0]));
+  }
+
   function normalizeText(text) {
     return String(text).replace(/\u00a0/g, " ").trim();
   }
 
   function normalizeLang(lang) {
-    const value = String(lang || "").trim().toLowerCase();
+    const value = String(lang || "").trim().replace(/_/g, "-").toLowerCase();
     return value;
   }
 
@@ -199,6 +182,7 @@
       iw: "he",
       in: "id",
       jw: "jv",
+      tl: "fil",
       "zh-cn": "zh",
       "zh-tw": "zh",
       "zh-hans": "zh",
@@ -237,12 +221,11 @@
     next.contactLanguage = sanitizeLanguage(
       settings.contactLanguage,
       defaults.contactLanguage || DEFAULT_SETTINGS.contactLanguage,
-      false
+      DEFAULT_SETTINGS.contactLanguage
     );
-    next.yourLanguage = sanitizeLanguage(
+    next.yourLanguage = resolveYourLanguage(
       settings.yourLanguage,
-      defaults.yourLanguage || DEFAULT_SETTINGS.yourLanguage,
-      false
+      defaults.yourLanguage || DEFAULT_SETTINGS.yourLanguage
     );
 
     return next;
@@ -256,18 +239,18 @@
     return next;
   }
 
-  function sanitizeLanguage(value, fallback, allowAuto) {
-    const lang = normalizeLang(value);
-    if (isSupportedLanguage(lang, allowAuto)) {
-      return LANGUAGE_VALUES.get(lang) || lang;
+  function sanitizeLanguage(value, fallback, hardFallback) {
+    const lang = getSupportedLanguageValue(value, false);
+    if (lang) {
+      return lang;
     }
 
-    const fallbackLang = normalizeLang(fallback);
-    if (isSupportedLanguage(fallbackLang, allowAuto)) {
-      return LANGUAGE_VALUES.get(fallbackLang) || fallbackLang;
+    const fallbackLang = getSupportedLanguageValue(fallback, false);
+    if (fallbackLang) {
+      return fallbackLang;
     }
 
-    return DEFAULT_SETTINGS.yourLanguage;
+    return getSupportedLanguageValue(hardFallback, false) || DEFAULT_SETTINGS.contactLanguage;
   }
 
   function sanitizeMessageStyle(value, fallback) {
@@ -283,22 +266,81 @@
   }
 
   function isSupportedLanguage(value, allowAuto) {
+    return Boolean(getSupportedLanguageValue(value, allowAuto));
+  }
+
+  function getSupportedLanguageValue(value, allowAuto) {
     const lang = normalizeLang(value);
     if (lang === "auto") {
-      return Boolean(allowAuto);
+      return allowAuto ? "auto" : "";
     }
 
-    return LANGUAGE_VALUES.has(lang);
+    return getConcreteLanguageValue(lang);
   }
 
   function getSupportedLocaleLanguage(value) {
-    const full = normalizeLang(value);
-    if (isSupportedLanguage(full, false)) {
-      return LANGUAGE_VALUES.get(full);
+    return getConcreteLanguageValue(normalizeLang(value));
+  }
+
+  function resolveYourLanguage(value, fallback = "auto") {
+    const language = resolveConcreteLanguage(value);
+    if (language && language !== "auto") {
+      return language;
     }
 
-    const base = full.split("-")[0];
-    return isSupportedLanguage(base, false) ? LANGUAGE_VALUES.get(base) : "";
+    const fallbackLanguage = resolveConcreteLanguage(fallback);
+    if (fallbackLanguage && fallbackLanguage !== "auto") {
+      return fallbackLanguage;
+    }
+
+    return DEFAULT_SETTINGS.yourLanguage;
+  }
+
+  function resolveConcreteLanguage(value) {
+    const lang = normalizeLang(value);
+    if (lang === "auto") {
+      return getSupportedLocaleLanguage(global.chrome?.i18n?.getUILanguage?.()) ||
+        DEFAULT_SETTINGS.yourLanguage;
+    }
+
+    return getConcreteLanguageValue(lang);
+  }
+
+  function getConcreteLanguageValue(lang) {
+    if (!lang) {
+      return "";
+    }
+
+    const direct = LANGUAGE_VALUES.get(lang) || LANGUAGE_ALIAS_VALUES.get(lang);
+    if (direct) {
+      return direct;
+    }
+
+    const localeAlias = getLocaleLanguageAlias(lang);
+    if (localeAlias) {
+      return localeAlias;
+    }
+
+    const base = lang.split("-")[0];
+    return base !== lang ? (LANGUAGE_VALUES.get(base) || LANGUAGE_ALIAS_VALUES.get(base) || "") : "";
+  }
+
+  function getLocaleLanguageAlias(lang) {
+    const parts = lang.split("-");
+    if (parts[0] !== "zh") {
+      return "";
+    }
+
+    const subtags = new Set(parts.slice(1));
+    if (subtags.has("hant") || subtags.has("tw") || subtags.has("hk") || subtags.has("mo")) {
+      return LANGUAGE_VALUES.get("zh-tw") || "";
+    }
+
+    if (subtags.has("hans") || subtags.has("cn") || subtags.has("sg")) {
+      return LANGUAGE_VALUES.get("zh-cn") || "";
+    }
+
+    return "";
   }
 
   function coerceBoolean(value, fallback) {
@@ -327,11 +369,13 @@
     canonicalLanguage,
     fillLanguageSelect,
     fillMessageStyleSelect,
+    getSupportedLanguageValue,
     i18nMessage,
     isSameLanguage,
     isSupportedLanguage,
     normalizeLang,
     normalizeText,
+    resolveYourLanguage,
     sanitizeSettings,
     shouldTranslateText
   };
