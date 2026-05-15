@@ -13,6 +13,7 @@ This project is independent and is not affiliated with, endorsed by, or sponsore
 - Translates tooltips, headers, and message components.
 - Can show the original text together with the translation.
 - Supports framed, original, and cool message display styles.
+- Supports 249 Google Translate Web languages.
 - Lets you choose your reading and writing languages.
 
 ## Screenshots
@@ -23,7 +24,7 @@ This project is independent and is not affiliated with, endorsed by, or sponsore
 
 ## Languages
 
-English, Russian, Ukrainian, German, French, Spanish, Italian, Portuguese, Polish, Turkish, Dutch, Swedish, Finnish, Czech, Japanese, Korean, Chinese Simplified, Chinese Traditional, Arabic, and Hindi.
+Supports the bundled Google Translate Web language list, synced on 2026-05-15. Language names are shown in English.
 
 ## Install
 
@@ -47,6 +48,8 @@ Choose:
 - `Channels`: translate channel and category names.
 - `Components`: translate bot and app buttons and lists.
 - `Enabled`: turn the translator on or off.
+- `Debug logs`: enable troubleshooting logs.
+- `Reset`: restore default settings.
 
 The `T` button near the message box translates your draft before sending.
 

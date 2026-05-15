@@ -1,4 +1,4 @@
-importScripts("../shared/settings.js", "../shared/logger.js", "translation-text-utils.js", "translation-service.js");
+importScripts("../shared/languages.js", "../shared/settings.js", "../shared/logger.js", "translation-text-utils.js", "translation-service.js");
 
 const { Logger, SettingsStore, TranslationService, i18nMessage } = globalThis.DiscordTranslator;
 const logger = Logger.createLogger("background");

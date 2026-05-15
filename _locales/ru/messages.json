@@ -45,7 +45,7 @@
     "message": "Компоненты"
   },
   "debugLoggingLabel": {
-    "message": "Логи"
+    "message": "Отладка"
   },
   "resetButton": {
     "message": "Сбросить"
@@ -64,68 +64,5 @@
   },
   "discordOnlyError": {
     "message": "Перевод доступен только на страницах Discord"
-  },
-  "languageAuto": {
-    "message": "Авто"
-  },
-  "languageEnglish": {
-    "message": "Английский"
-  },
-  "languageRussian": {
-    "message": "Русский"
-  },
-  "languageUkrainian": {
-    "message": "Украинский"
-  },
-  "languageGerman": {
-    "message": "Немецкий"
-  },
-  "languageFrench": {
-    "message": "Французский"
-  },
-  "languageSpanish": {
-    "message": "Испанский"
-  },
-  "languageItalian": {
-    "message": "Итальянский"
-  },
-  "languagePortuguese": {
-    "message": "Португальский"
-  },
-  "languagePolish": {
-    "message": "Польский"
-  },
-  "languageTurkish": {
-    "message": "Турецкий"
-  },
-  "languageDutch": {
-    "message": "Нидерландский"
-  },
-  "languageSwedish": {
-    "message": "Шведский"
-  },
-  "languageFinnish": {
-    "message": "Финский"
-  },
-  "languageCzech": {
-    "message": "Чешский"
-  },
-  "languageJapanese": {
-    "message": "Японский"
-  },
-  "languageKorean": {
-    "message": "Корейский"
-  },
-  "languageChineseSimplified": {
-    "message": "Китайский упрощенный"
-  },
-  "languageChineseTraditional": {
-    "message": "Китайский традиционный"
-  },
-  "languageArabic": {
-    "message": "Арабский"
-  },
-  "languageHindi": {
-    "message": "Хинди"
   }
 }
